@@ -6,11 +6,14 @@ import { Chips, Editor, Num, Summary, blank, day, muscles, show, toKg } from './
 const today = () => new Date().toLocaleDateString('en-CA')
 const uuid = () => crypto.randomUUID()
 
+// The saved login, so the app still opens offline. Supabase removes it on sign out.
+const stored = () => read<Session | null>(`sb-${new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0]}-auth-token`, null)
+
 export default function App() {
-  const [s, setS] = useState<Session | null>()
+  const [s, setS] = useState<Session | null | undefined>(() => stored() ?? undefined)
   useEffect(() => {
-    sb.auth.getSession().then(r => setS(r.data.session))
-    const { data } = sb.auth.onAuthStateChange((_, x) => setS(x))
+    sb.auth.getSession().then(r => setS(r.data.session ?? stored()))
+    const { data } = sb.auth.onAuthStateChange((_, x) => setS(x ?? stored()))
     return () => data.subscription.unsubscribe()
   }, [])
   return s === undefined ? <main>Loading…</main> : s ? <Main key={s.user.id} uid={s.user.id} /> : <Login />
