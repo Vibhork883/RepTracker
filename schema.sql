@@ -8,3 +8,5 @@ create table docs (
 alter table docs enable row level security;
 create policy "own rows" on docs for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select, insert, update, delete on table public.docs to authenticated;
