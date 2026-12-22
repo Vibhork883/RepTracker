@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { sb, read, write, push, pull, Cache, Doc, Profile, Workout } from './store'
+import { sb, read, write, push, pull, BUILTIN, ATTS, Cache, Doc, Profile, Workout } from './store'
 import { Chips, Editor, Num, Summary, blank, day, muscles, show, toKg } from './ui'
 
 const today = () => new Date().toLocaleDateString('en-CA')
@@ -39,11 +39,12 @@ function Main({ uid }: { uid: string }) {
   const [cache, setCache] = useState<Cache>(() => read(key, { docs: {}, pending: {}, loaded: false }))
   const ref = useRef(cache)
   const update = (f: (c: Cache) => Cache) => { ref.current = f(ref.current); write(key, ref.current); setCache(ref.current) }
-  const busy = useRef(false)
+  const busy = useRef(false), again = useRef(false)
   const sync = async () => {
-    if (busy.current) return
+    if (busy.current) { again.current = true; return }
     busy.current = true
-    try {
+    try { do {
+      again.current = false
       await push(() => ref.current, (id, sent) => update(c => {
         if (c.pending[id] !== sent) return c // edited again while uploading
         const pending = { ...c.pending }; delete pending[id]; return { ...c, pending }
@@ -53,15 +54,17 @@ function Main({ uid }: { uid: string }) {
         for (const [id, d] of Object.entries(c.pending)) { if (d) docs[id] = d; else delete docs[id] }
         return { ...c, docs, loaded: true }
       })
-    } finally { busy.current = false }
+    } while (again.current) } finally { busy.current = false }
   }
-  const put = (id: string, doc: Doc | null) => {
+  const putMany = (items: [string, Doc | null][]) => {
     update(c => {
-      const docs = { ...c.docs }; if (doc) docs[id] = doc; else delete docs[id]
-      return { ...c, docs, pending: { ...c.pending, [id]: doc } }
+      const docs = { ...c.docs }, pending = { ...c.pending }
+      for (const [id, doc] of items) { if (doc) docs[id] = doc; else delete docs[id]; pending[id] = doc }
+      return { ...c, docs, pending }
     })
     void sync()
   }
+  const put = (id: string, doc: Doc | null) => putMany([[id, doc]])
   useEffect(() => {
     void sync(); const on = () => void sync()
     addEventListener('online', on); document.addEventListener('visibilitychange', on)
@@ -99,6 +102,44 @@ function Main({ uid }: { uid: string }) {
     const { kind, w } = edit!, data = kind === 'workout' ? clean(w) : w
     if (!data.ex.length) return alert('Add at least one exercise with a set.')
     put(w.id, { kind, data }); setEdit(null)
+  }
+
+  // name === null deletes from the list only; past workouts keep it
+  const manage = (type: 'ex' | 'att', old: string, name: string | null) => {
+    const taken = type === 'ex' ? [...BUILTIN, ...p.custom].map(x => x.name) : [...ATTS, ...p.atts]
+    if (name && taken.some(t => t !== old && t.toLowerCase() === name.toLowerCase())) return alert('That name is already in your list.')
+    const swap = (list: string[]) => list.flatMap(x => x !== old ? [x] : name ? [name] : [])
+    const next: Profile = type === 'att' ? { ...p, atts: swap(p.atts) } : { ...p, pins: swap(p.pins ?? []),
+      custom: p.custom.flatMap(x => x.name !== old ? [x] : name ? [{ ...x, name }] : []) }
+    const items: [string, Doc | null][] = [[uid, { kind: 'profile', data: next }]]
+    if (name) {
+      const field = type === 'ex' ? 'name' : 'att'
+      const fix = (w: Workout) => ({ ...w, ex: w.ex.map(e => e[field] === old ? { ...e, [field]: name } : e) })
+      for (const [id, d] of Object.entries(cache.docs))
+        if (d.kind !== 'profile' && d.data.ex.some((e: any) => e[field] === old)) items.push([id, { kind: d.kind, data: fix(d.data) }])
+      if (draft) setDraft(fix(draft))
+    }
+    putMany(items)
+  }
+
+  const importFile = async (file: File) => {
+    try {
+      const items: [string, Doc][] = []
+      for (const [id, d] of Object.entries<any>(JSON.parse(await file.text()))) {
+        const x = d?.data
+        if (d?.kind === 'profile' && x?.bw > 0) {
+          items.push([uid, { kind: 'profile', data: { ...fresh, ...x, custom: Array.isArray(x.custom) ? x.custom : [], atts: Array.isArray(x.atts) ? x.atts : [] } }])
+        } else if ((d?.kind === 'workout' || d?.kind === 'template') && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+          && typeof x?.name === 'string' && typeof x.date === 'string' && Array.isArray(x.ex)
+          && x.ex.every((e: any) => typeof e?.name === 'string' && Array.isArray(e.sets) && e.sets.every((v: any) => v && typeof v === 'object'))) {
+          items.push([id, { kind: d.kind, data: { ...x, id } }])
+        }
+      }
+      if (!items.length) return alert('No RepTracker data found in that file.')
+      const count = items.filter(i => i[1].kind !== 'profile').length
+      if (!confirm(`Import ${count} workouts and templates? Matching ones and your profile will be replaced by the backup. Nothing else is deleted.`)) return
+      putMany(items); alert('Import complete.')
+    } catch { alert('Could not read that file. Choose a RepTracker export (.json).') }
   }
 
   if (edit) return <main>
@@ -157,6 +198,16 @@ function Main({ uid }: { uid: string }) {
         a.href = URL.createObjectURL(new Blob([JSON.stringify(cache.docs, null, 2)], { type: 'application/json' }))
         a.download = `reptracker-${today()}.json`; a.click()
       }}>Export my data</button>
+      <label>Import from backup<input type="file" accept=".json,application/json" onChange={e => {
+        const file = e.target.files?.[0]; e.target.value = ''; if (file) void importFile(file)
+      }} /></label>
+      {[{ type: 'ex' as const, title: 'Your custom exercises', names: p.custom.map(x => x.name) },
+        { type: 'att' as const, title: 'Your custom attachments', names: p.atts }].map(g => g.names.length > 0 && <div key={g.type}>
+        <h2>{g.title}</h2>
+        {g.names.map(n => <div className="line" key={n}><b>{n}</b>
+          <button onClick={() => { const to = prompt('New name', n)?.trim(); if (to && to !== n) manage(g.type, n, to) }}>Rename</button>
+          <button onClick={() => confirm(`Delete "${n}" from your list? Past workouts keep it.`) && manage(g.type, n, null)}>Delete</button></div>)}
+      </div>)}
       <button onClick={() => Object.keys(ref.current.pending).length ? alert('Some changes are not uploaded yet. Go online first.') : sb.auth.signOut()}>Sign out</button>
     </>}
 
