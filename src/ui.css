@@ -1,0 +1,38 @@
+:root{--floor:#1b2027;--mat:#262d37;--chalk:#e8edf2;--dim:#9aa7b5;--yellow:#f2c230;--blue:#3b82d6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--floor);color:var(--chalk);font:16px Barlow,system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:calc(1rem + env(safe-area-inset-top)) .75rem 10rem;display:flex;flex-direction:column;gap:.6rem}
+h1,h2,.title{font-family:'Barlow Condensed',sans-serif;margin:.3rem 0}
+button,input,select{font:inherit;color:inherit;background:var(--mat);border:1px solid #3a4451;border-radius:6px;min-height:44px;padding:.4rem .7rem;min-width:0}
+input,select{width:100%}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--blue)}
+.main,[aria-pressed=true]{background:var(--yellow);color:#1b2027;font-weight:600;border-color:var(--yellow)}
+.row{text-align:left}
+.title{font-size:1.8rem;background:none;border:0;padding:0}
+small{display:block;color:var(--dim)}
+.chips,.line{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.line>b,.line>input,.line>label{flex:1}
+section,details{background:var(--mat);border-radius:8px;border-left:6px solid #3a4451;padding:.3rem .5rem}
+section.open{border-left-color:var(--yellow)}
+.head{width:100%;text-align:left;background:none;border:0}
+summary{min-height:44px;cursor:pointer}
+.set{display:flex;gap:.25rem;align-items:end;margin:.4rem 0}
+.set label{flex:1;min-width:0}
+.set input{padding:.3rem;text-align:center;font-size:1.2rem}
+.set i,.set output{align-self:end;line-height:44px;min-width:1.2rem;text-align:center;font-style:normal;color:var(--dim)}
+.set output{color:var(--yellow);font-weight:600}
+.set button{padding:0;width:32px}
+label{display:block;font-size:.8rem;color:var(--dim)}
+label input,label select{color:var(--chalk);font-size:1rem}
+.check{display:flex;gap:.6rem;align-items:center;font-size:1rem}
+.check input{width:24px}
+.sum{margin:.5rem 0}
+.sheet{position:fixed;inset:0;z-index:3;overflow:auto;background:var(--floor);padding:calc(1rem + env(safe-area-inset-top)) .75rem 3rem;display:flex;flex-direction:column;gap:.5rem}
+.sheet>*{flex-shrink:0}
+nav,.ref{position:fixed;left:0;right:0;bottom:0}
+nav{display:flex;background:var(--floor);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:.4rem 0}
+nav [aria-current=true]{color:var(--yellow);font-weight:600}
+.ref{bottom:calc(46px + env(safe-area-inset-bottom));background:var(--blue);border-radius:0}
+.pending{color:var(--yellow);margin:0}
