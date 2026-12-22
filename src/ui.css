@@ -36,3 +36,24 @@ nav button{flex:1;border:0;background:none;padding:.4rem 0}
 nav [aria-current=true]{color:var(--yellow);font-weight:600}
 .ref{bottom:calc(46px + env(safe-area-inset-bottom));background:var(--blue);border-radius:0}
 .pending{color:var(--yellow);margin:0}
+
+/* colour and feedback */
+body{background:linear-gradient(180deg,#2a2350 0,var(--floor) 18rem) no-repeat var(--floor)}
+h1{color:var(--yellow)}
+button{cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .12s,background-color .2s}
+button:active:not(:disabled){transform:scale(.93);filter:brightness(1.5)}
+.main{background:linear-gradient(90deg,#f2c230,#ff8a5c);border:0}
+.chips button{border:2px solid var(--c)}
+.chips [aria-pressed=true]{background:var(--c);border-color:var(--c);animation:pop .25s}
+.row{border-left:6px solid var(--c,var(--blue))}
+.row.has{background:color-mix(in srgb,var(--c) 28%,var(--mat));animation:pop .25s}
+.row em{float:right;font-style:normal;font-weight:600;color:var(--c)}
+section,section.open{border-left-color:var(--c);animation:pop .25s}
+section.open{background:color-mix(in srgb,var(--c) 12%,var(--mat))}
+.set,.tag{animation:pop .25s}
+.tag{font-size:.85rem}
+.top{position:sticky;top:0;background:var(--floor);display:flex;flex-direction:column;gap:.4rem;padding:.3rem 0;max-height:40vh;overflow:auto;z-index:1}
+.sheet{animation:rise .2s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:.3}}
+@keyframes rise{from{transform:translateY(2rem);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

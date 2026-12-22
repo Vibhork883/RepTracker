@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { ATTS, BUILTIN, MUSCLES, Ex, Profile, Set_, Workout } from './store'
 
 export const LB = 2.20462
+document.addEventListener('touchstart', () => {}, { passive: true }) // lets iPhone show pressed buttons
+const COLORS = ['#ff6b6b', '#4dabf7', '#ffa94d', '#b197fc', '#63e6be', '#8ce99a', '#f783ac']
+export const tint = (m: string) => ({ '--c': COLORS[MUSCLES.indexOf(m)] ?? '#f2c230' }) as React.CSSProperties
 export const show = (kg: number | null, p: Profile) => kg == null ? '' : String(Math.round(kg * (p.unit === 'lbs' ? LB : 1) * 10) / 10)
 export const toKg = (n: number | null, p: Profile) => n == null ? null : p.unit === 'lbs' ? n / LB : n
 export const day = (d: string) => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
@@ -16,9 +19,9 @@ export function Num({ value, label, onChange }: { value: string; label: string; 
   }} /></label>
 }
 export const Chips = ({ on, pick }: { on: string[]; pick: (m: string) => void }) =>
-  <div className="chips">{MUSCLES.map(m => <button key={m} aria-pressed={on.includes(m)} onClick={() => pick(m)}>{m}</button>)}</div>
+  <div className="chips">{MUSCLES.map(m => <button key={m} style={tint(m)} aria-pressed={on.includes(m)} onClick={() => pick(m)}>{m}</button>)}</div>
 
-export function Picker({ p, saveP, start, choose, close }: { p: Profile; saveP: (p: Profile) => void; start: string;
+export function Picker({ p, saveP, start, choose, close, added, remove }: { added: Ex[] | null; remove: (i: number) => void; p: Profile; saveP: (p: Profile) => void; start: string;
   choose: (name: string, muscle: string) => void; close: () => void }) {
   const [m, setM] = useState(start || MUSCLES[0]), [name, setName] = useState('')
   const all = [...BUILTIN, ...p.custom]
@@ -28,9 +31,15 @@ export function Picker({ p, saveP, start, choose, close }: { p: Profile; saveP: 
     if (!found) saveP({ ...p, custom: [...p.custom, { name: n, muscle: m }] })
     choose(found?.name ?? n, found?.muscle ?? m); setName('')
   }
-  return <div className="sheet"><button className="main" onClick={close}>Done</button>
+  return <div className="sheet">
+    <div className="top"><button className="main" onClick={close}>{added ? `Done (${added.length} in workout)` : 'Cancel swap'}</button>
+      {added && <div className="chips" aria-live="polite">{added.map((e, i) => <button className="tag" style={tint(e.muscle)} key={`${e.name}-${i}`} aria-label={`Remove ${e.name}`} onClick={() => remove(i)}>✓ {e.name} ✕</button>)}</div>}
+    </div>
     <Chips on={[m]} pick={setM} />
-    {all.filter(x => x.muscle === m).map(x => <button className="row" key={x.name} onClick={() => choose(x.name, x.muscle)}>+ {x.name}</button>)}
+    {all.filter(x => x.muscle === m).map(x => {
+      const has = added?.some(e => e.name === x.name)
+      return <button className={has ? 'row has' : 'row'} style={tint(m)} key={x.name} onClick={() => choose(x.name, x.muscle)}>{has ? '✓' : '+'} {x.name}{has && <em>Added</em>}</button>
+    })}
     <div className="line"><input placeholder={`Custom ${m} exercise`} value={name} onChange={e => setName(e.target.value)} /><button onClick={add}>Add</button></div>
   </div>
 }
@@ -52,7 +61,7 @@ export function Editor({ w, p, saveP, onChange, template, onOpen }: { w: Workout
     {w.ex.map((e, i) => {
       const setS = (k: number, s: Partial<Set_>) => setEx(i, { ...e, sets: e.sets.map((x, j) => j === k ? { ...x, ...s } : x) })
       const unit = /dumbbell/i.test(e.name) ? `${p.unit} per hand` : p.unit
-      return <section key={i} className={open === i ? 'open' : ''}>
+      return <section key={i} style={tint(e.muscle)} className={open === i ? 'open' : ''}>
         <button className="head" aria-expanded={open === i} onClick={() => { setOpen(open === i ? -1 : i); onOpen?.(e.name) }}>
           <b>{e.name}</b><small>{e.att || e.muscle}, {e.sets.length} sets</small></button>
         {open === i && <div>
@@ -84,7 +93,8 @@ export function Editor({ w, p, saveP, onChange, template, onOpen }: { w: Workout
     })}
     <button className="row" onClick={() => setPick(-1)}>+ Add exercise</button>
     {pick !== null && <Picker p={p} saveP={saveP} start={w.ex[pick]?.muscle ?? w.name.split(' + ')[0].replace(/^(?!Chest|Back|Shoulders|Biceps|Triceps|Legs|Core).*/, '')}
-      close={() => setPick(null)} choose={(n, m) => {
+      close={() => setPick(null)} added={pick < 0 ? w.ex : null}
+      remove={i => { onChange({ ...w, ex: w.ex.filter((_, j) => j !== i) }); setOpen(-1) }} choose={(n, m) => {
         // custom exercises are saved by saveP, so this only changes the workout
         if (pick < 0) onChange({ ...w, ex: [...w.ex, newEx(p, n, m)] })
         else { setEx(pick, newEx(p, n, m)); setPick(null) }
