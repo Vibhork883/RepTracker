@@ -85,7 +85,7 @@ function Main({ uid }: { uid: string }) {
   const reference = history.find(w => w.id === refId)
 
   const start = (t?: Workout) => setDraft({ id: uuid(), date: today(), name: t?.name ?? (picked.join(' + ') || 'Workout'),
-    ex: t?.ex.map(e => ({ ...e, sets: e.sets.map(() => blank(p, e.bw)) })) ?? [] })
+    ex: t?.ex.map(e => ({ ...e, pin: !!p.pins?.includes(e.name), sets: e.sets.map(x => ({ ...blank(p, e.bw), d: !!x.d })) })) ?? [] })
   const clean = (w: Workout) => ({ ...w, ex: w.ex.map(e => ({ ...e, sets: e.sets.filter(x => x.r || x.a) })).filter(e => e.sets.length) })
   const finish = () => {
     const w = clean(draft!)

@@ -1,11 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
 
-export type Set_ = { w: number | null; r: number | null; a: number | null; b: number | null }
-export type Ex = { name: string; muscle: string; att: string; bw: boolean; sets: Set_[] }
+export type Set_ = { w: number | null; r: number | null; a: number | null; b: number | null; d?: boolean }
+export type Ex = { name: string; muscle: string; att: string; bw: boolean; pin?: boolean; sets: Set_[] }
 export type Workout = { id: string; date: string; name: string; ex: Ex[] }
 export type Profile = { bw: number; height?: number; gender?: string; unit: 'kg' | 'lbs'; hUnit: 'cm' | 'ft';
-  sets: number; warn: boolean; custom: { name: string; muscle: string }[]; atts: string[] }
+  sets: number; warn: boolean; custom: { name: string; muscle: string }[]; atts: string[]; pins?: string[] }
 export type Doc = { kind: 'profile' | 'workout' | 'template'; data: any }
 export type Cache = { docs: Record<string, Doc>; pending: Record<string, Doc | null>; loaded: boolean }
 

@@ -57,3 +57,5 @@ section.open{background:color-mix(in srgb,var(--c) 12%,var(--mat))}
 @keyframes pop{from{transform:scale(.92);opacity:.3}}
 @keyframes rise{from{transform:translateY(2rem);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.set.drop{margin-left:1rem;opacity:.9}
+.set>button:first-child{width:36px;padding:0}
